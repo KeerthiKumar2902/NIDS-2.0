@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thermal Matrix</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;500;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="../css/styles.css" rel="stylesheet">
+</head>
+<body class="p-8 bg-gradient-to-br from-gray-900 to-gray-800 min-h-screen">
+    <div class="max-w-7xl mx-auto">
+        <a href="index.html" class="inline-flex items-center mb-8 text-orange-400 hover:text-orange-300 transition-colors">
+            <i class="fas fa-arrow-left mr-2"></i>
+            Back to Dashboard
+        </a>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Main Thermal Matrix -->
+            <div class="dashboard-card p-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-bold text-orange-400">Thermal Matrix</h2>
+                    <div class="text-orange-400">
+                        <i class="fas fa-thermometer-three-quarters mr-2"></i>
+                        <span id="last-updated">--:--</span>
+                    </div>
+                </div>
+                
+                <div class="text-6xl font-bold text-orange-400 mb-4" id="current-temp">--°C</div>
+                <canvas id="tempChart" class="w-full h-64"></canvas>
+                
+                <!-- Trend Prediction -->
+                <div class="mt-6 flex items-center text-sm text-cyan-400">
+                    <i class="fas fa-chart-line mr-2"></i>
+                    <span id="temp-trend">Calculating thermal trends...</span>
+                </div>
+            </div>
+
+            <!-- Analysis Panel -->
+            <div class="dashboard-card p-6">
+                <h2 class="text-2xl font-bold text-orange-400 mb-6">Temperature Analysis</h2>
+                
+                <!-- Historical Stats -->
+                <div class="grid grid-cols-2 gap-4 mb-8">
+                    <div class="bg-orange-900/20 p-4 rounded-xl border border-orange-400/30">
+                        <p class="text-sm text-orange-400">Max Temp</p>
+                        <p class="text-3xl font-bold text-orange-400" id="max-temp">--°C</p>
+                    </div>
+                    <div class="bg-purple-900/20 p-4 rounded-xl border border-purple-400/30">
+                        <p class="text-sm text-purple-400">Min Temp</p>
+                        <p class="text-3xl font-bold text-purple-400" id="min-temp">--°C</p>
+                    </div>
+                </div>
+
+                <!-- Comfort Level -->
+                <div class="bg-gray-800 p-4 rounded-xl mb-6">
+                    <div class="flex items-center justify-between">
+                        <p class="text-sm text-cyan-400">Temperature Comfort</p>
+                        <span class="text-lg font-bold" id="comfort-level">--</span>
+                    </div>
+                    <div class="h-2 bg-gray-700 rounded-full mt-2">
+                        <div id="comfort-bar" class="h-2 rounded-full transition-all duration-500"></div>
+                    </div>
+                </div>
+
+                <!-- Alert System -->
+                <div class="bg-red-900/20 p-4 rounded-xl border border-red-400/30" id="temp-alert">
+                    <div class="flex items-center">
+                        <i class="fas fa-exclamation-triangle text-red-400 mr-3"></i>
+                        <div>
+                            <p class="font-semibold" id="alert-title">THERMAL NOMINAL</p>
+                            <p class="text-sm text-red-300" id="alert-message">All systems within normal parameters</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+     
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/luxon"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-luxon"></script>
+    <script src="js/firebase.js"></script>
+    
+    <script src="js/temperature.js"></script>
+</body>
+</html>

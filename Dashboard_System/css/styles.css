@@ -1,0 +1,26 @@
+:root {
+    --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    --neon-orange: #ff6b35;
+    --neon-cyan: #00f5d4;
+    --neon-purple: #8338ec;
+    --chart-bg: rgba(30, 41, 59, 0.8);
+}
+
+body {
+    background: var(--bg-gradient);
+    color: #f8fafc;
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+}
+
+.dashboard-card {
+    background: rgba(30, 41, 59, 0.6);
+    backdrop-filter: blur(10px);
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    transition: all 0.3s ease;
+}
+
+.neon-glow {
+    box-shadow: 0 0 20px rgba(0, 245, 212, 0.2);
+}

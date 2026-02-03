@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atmos Matrix Analysis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;500;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="css/styles.css" rel="stylesheet">
+</head>
+<body class="p-8 bg-gradient-to-br from-gray-900 to-gray-800 min-h-screen">
+    <div class="max-w-7xl mx-auto">
+        <a href="index.html" class="inline-flex items-center mb-8 text-purple-400 hover:text-purple-300 transition-colors">
+            <i class="fas fa-arrow-left mr-2"></i>
+            Back to Dashboard
+        </a>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- AQI Main Section -->
+            <div class="dashboard-card p-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-bold text-purple-400">Atmos Matrix</h2>
+                    <div class="text-purple-400">
+                        <i class="fas fa-wind mr-2"></i>
+                        <span id="last-updated">--:--</span>
+                    </div>
+                </div>
+                
+                <div class="mb-8">
+                    <div class="text-6xl font-bold text-purple-400 mb-2" id="current-aqi">-- AQI</div>
+                    <div class="flex items-center" id="aqi-trend">
+                        <div class="w-4 h-4 rounded-full bg-cyan-400 mr-2 animate-pulse"></div>
+                        <span class="text-sm">Analyzing atmospheric patterns...</span>
+                    </div>
+                </div>
+
+                <canvas id="aqiChart" class="w-full h-64"></canvas>
+            </div>
+
+            <!-- Impact Analysis -->
+            <div class="dashboard-card p-6">
+                <h2 class="text-2xl font-bold text-purple-400 mb-6">Impact Analysis</h2>
+                
+                <div class="grid grid-cols-2 gap-4 mb-8">
+                    <div class="bg-gray-800 p-4 rounded-xl">
+                        <p class="text-sm text-purple-400">Peak Contamination</p>
+                        <p class="text-3xl font-bold" id="max-aqi">--</p>
+                        <p class="text-sm mt-1" id="primary-pollutant">--</p>
+                    </div>
+                    <div class="bg-gray-800 p-4 rounded-xl">
+                        <p class="text-sm text-cyan-400">Health Impact</p>
+                        <p class="text-3xl font-bold" id="health-impact">--</p>
+                    </div>
+                </div>
+
+                <div class="bg-purple-900/20 p-4 rounded-xl border border-purple-400/30" id="aqi-alert">
+                    <div class="flex items-center">
+                        <i class="fas fa-biohazard text-purple-400 mr-3"></i>
+                        <div>
+                            <p class="font-semibold" id="aqi-alert-title">ATMOS NOMINAL</p>
+                            <p class="text-sm text-purple-300" id="aqi-alert-message">All systems green</p>
+                        </div>
+                    </div>
+                </div>
+
+                <h3 class="text-lg font-semibold mt-8 mb-4 text-purple-400">Environmental Matrix</h3>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-gray-800 p-4 rounded-xl">
+                        <p class="text-sm text-cyan-400">Thermal Level</p>
+                        <p class="text-2xl font-bold" id="current-temp">--°C</p>
+                    </div>
+                    <div class="bg-gray-800 p-4 rounded-xl">
+                        <p class="text-sm text-cyan-400">Hydro Level</p>
+                        <p class="text-2xl font-bold" id="current-humidity">--%</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/luxon"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-luxon"></script>
+    <script src="js/firebase.js"></script>
+    
+    <script src="js/airquality.js"></script>
+</body>
+</html>

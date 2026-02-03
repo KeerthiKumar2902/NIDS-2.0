@@ -1,0 +1,6 @@
+# Ignore the Virtual Environment (Crucial!)
+venv/
+__pycache__/
+
+# Optional: Ignore raw Wireshark files if they are huge (>100MB)
+# *.pcapng
