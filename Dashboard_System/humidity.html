@@ -3,67 +3,76 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hydro Matrix Analysis</title>
+    <title>Server Room Hydro Matrix</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;500;700&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="css/styles.css" rel="stylesheet">
+    <link href="../css/styles.css" rel="stylesheet">
 </head>
 <body class="p-8 bg-gradient-to-br from-gray-900 to-gray-800 min-h-screen">
     <div class="max-w-7xl mx-auto">
-        <a href="index.html" class="inline-flex items-center mb-8 text-cyan-400 hover:text-cyan-300 transition-colors">
+        <a href="index.html" class="inline-flex items-center mb-6 text-cyan-400 hover:text-cyan-300 transition-colors">
             <i class="fas fa-arrow-left mr-2"></i>
-            Back to Dashboard
+            Back to Edge Gateway Dashboard
         </a>
 
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-8 gap-4 system-header-container">
+            <h1 class="text-4xl font-bold bg-gradient-to-r from-cyan-400 to-purple-500 bg-clip-text text-transparent">
+                Mission-Critical Server Room
+            </h1>
+            <div class="flex flex-col items-end">
+                <div id="device-heartbeat" class="badge badge-green">
+                    🟢 ONLINE (Latency: <span id="ping-time">0</span>s)
+                </div>
+            </div>
+        </div>
+
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <!-- Humidity Main Section -->
-            <div class="dashboard-card p-6">
+            <div class="dashboard-card p-6 border border-cyan-400/20">
                 <div class="flex items-center justify-between mb-6">
-                    <h2 class="text-2xl font-bold text-cyan-400">Hydro Matrix</h2>
+                    <h2 class="text-2xl font-bold text-cyan-400"><i class="fas fa-tint mr-2"></i> Facility Hydro Matrix</h2>
                     <div class="text-cyan-400">
-                        <i class="fas fa-tint mr-2"></i>
+                        <i class="fas fa-clock mr-2"></i>
                         <span id="last-updated">--:--</span>
                     </div>
                 </div>
                 
                 <div class="mb-8">
                     <div class="text-6xl font-bold text-cyan-400 mb-2" id="current-humidity">--%</div>
-                    <div class="flex items-center" id="humidity-trend">
+                    <div class="flex items-center font-mono" id="humidity-trend">
                         <div class="w-4 h-4 rounded-full bg-purple-400 mr-2 animate-pulse"></div>
-                        <span class="text-sm">Analyzing moisture patterns...</span>
+                        <span class="text-sm text-cyan-400">Analyzing moisture patterns...</span>
                     </div>
                 </div>
 
                 <canvas id="humidityChart" class="w-full h-64"></canvas>
             </div>
 
-            <!-- Correlation Section -->
-            <div class="dashboard-card p-6">
-                <h2 class="text-2xl font-bold text-cyan-400 mb-6">Environmental Matrix</h2>
+            <div class="dashboard-card p-6 border border-cyan-400/20">
+                <h2 class="text-2xl font-bold text-cyan-400 mb-6">Environmental Matrix Analysis</h2>
                 
                 <div class="grid grid-cols-2 gap-4 mb-8">
-                    <div class="bg-gray-800 p-4 rounded-xl">
-                        <p class="text-sm text-cyan-400">Comfort Index</p>
-                        <p class="text-3xl font-bold" id="comfort-index">--</p>
+                    <div class="bg-gray-800 border border-gray-600 p-4 rounded-xl shadow-inner">
+                        <p class="text-sm text-cyan-400">Hardware Safety Index</p>
+                        <p class="text-2xl font-bold" id="comfort-index">--</p>
                     </div>
-                    <div class="bg-gray-800 p-4 rounded-xl">
-                        <p class="text-sm text-purple-400">Average Humidity</p>
-                        <p class="text-3xl font-bold" id="avg-humidity">--%</p>
+                    <div class="bg-gray-800 border border-gray-600 p-4 rounded-xl shadow-inner">
+                        <p class="text-sm text-purple-400">Baseline Humidity</p>
+                        <p class="text-3xl font-bold text-white" id="avg-humidity">--%</p>
                     </div>
                 </div>
 
-                <div class="bg-cyan-900/20 p-4 rounded-xl border border-cyan-400/30" id="humidity-alert">
+                <div class="bg-cyan-900/20 p-4 rounded-xl border border-cyan-400/30 transition-colors" id="humidity-alert">
                     <div class="flex items-center">
-                        <i class="fas fa-exclamation-triangle text-cyan-400 mr-3"></i>
+                        <i class="fas fa-shield-alt text-cyan-400 mr-3 text-2xl"></i>
                         <div>
-                            <p class="font-semibold" id="alert-title">SYSTEM NOMINAL</p>
-                            <p class="text-sm text-cyan-300" id="alert-message">Hydro levels within optimal range</p>
+                            <p class="font-bold tracking-wide" id="alert-title">SYSTEM NOMINAL</p>
+                            <p class="text-sm text-cyan-300 font-mono" id="alert-message">Hydro levels within optimal safe operating range.</p>
                         </div>
                     </div>
                 </div>
 
-                <h3 class="text-lg font-semibold mt-8 mb-4 text-cyan-400">Thermal-Hydro Correlation</h3>
+                <h3 class="text-lg font-semibold mt-8 mb-4 text-cyan-400 border-b border-cyan-900 pb-2">Thermal-Hydro Scatter Correlation</h3>
                 <canvas id="correlationChart"></canvas>
             </div>
         </div>
@@ -71,14 +80,11 @@
 
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-
-     
-
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/luxon"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-luxon"></script>
-    <script src="js/firebase.js"></script>
     
-    <script src="js/humidity.js"></script>
+    <script src="js/firebase.js"></script>
+    <script src="js/common.js"></script> <script src="js/humidity.js"></script>
 </body>
 </html>

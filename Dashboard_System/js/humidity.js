@@ -61,42 +61,70 @@ function pushData(d){
 function initCharts(){
   humidityChart=new Chart(humidityChartElem(),{
     type:"line",
-    data:{labels:[],datasets:[{data:[],borderColor:"#00f5d4",tension:.4,fill:true}]},
-    options:{plugins:{legend:{display:false}},scales:{x:{type:"time"}}}
+    data:{labels:[],datasets:[{data:[],borderColor:"#00f5d4",tension:.4,fill:true, backgroundColor: "rgba(0, 245, 212, 0.1)"}]},
+    options:{plugins:{legend:{display:false}},scales:{x:{type:"time"}, y:{title:{display:true,text:"Relative Humidity %"}}}}
   });
 
   correlationChart=new Chart(correlationChartElem(),{
     type:"scatter",
-    data:{datasets:[{data:[],backgroundColor:"#00f5d4"}]},
-    options:{scales:{x:{title:{display:true,text:"°C"}},y:{title:{display:true,text:"%"}}}}
+    data:{datasets:[{data:[],backgroundColor:"#00f5d4", borderColor: "#00f5d4"}]},
+    options:{plugins:{legend:{display:false}}, scales:{x:{title:{display:true,text:"Temp (°C)"}},y:{title:{display:true,text:"Humidity (%)"}}}}
   });
 }
 
 const humidityChartElem=()=>document.getElementById("humidityChart");
 const correlationChartElem=()=>document.getElementById("correlationChart");
 
+// [UPDATED] Enterprise Terminology
 function updateTrend(){
   if(humBuf.length<2) return;
   const diff = humBuf.at(-1)-humBuf.at(-2);
   document.getElementById("humidity-trend").innerHTML=
-   `<div class="w-4 h-4 rounded-full ${diff>=0?'bg-green-400':'bg-red-400'} mr-2"></div>
-    <span class="text-sm">${diff>=0?'Rising':'Falling'} (${Math.abs(diff).toFixed(1)}%)</span>`;
+   `<div class="w-4 h-4 rounded-full ${diff>=0?'bg-cyan-400':'bg-purple-400'} mr-2"></div>
+    <span class="text-sm font-mono text-gray-300">${diff>=0?'▲ MOISTURE RISING':'▼ MOISTURE FALLING'} (${Math.abs(diff).toFixed(1)}%/sec)</span>`;
 }
 
+// [UPDATED] Data Center Hardware Safety Diagnostics
 function updateComfort(h){
   const el=document.getElementById("comfort-index");
-  if(h<30){el.textContent="DRY ZONE";el.style.color="#ff6b35";}
-  else if(h<60){el.textContent="OPTIMAL";el.style.color="#00f5d4";}
-  else{el.textContent="SATURATED";el.style.color="#8338ec";}
+  if(h<30){
+      el.innerHTML="<i class='fas fa-bolt'></i> HIGH ESD RISK";
+      el.style.color="#ff6b35";
+  }
+  else if(h<=60){
+      el.innerHTML="<i class='fas fa-check-circle'></i> OPTIMAL";
+      el.style.color="#00f5d4";
+  }
+  else{
+      el.innerHTML="<i class='fas fa-water'></i> CONDENSATION RISK";
+      el.style.color="#8338ec";
+  }
 }
 
+// [UPDATED] Enterprise Server Room Alerts
 function handleAlerts(h){
   const box=document.getElementById("humidity-alert");
   const t=document.getElementById("alert-title");
   const m=document.getElementById("alert-message");
-  box.className="bg-gray-800 p-4 rounded-xl border";
+  box.className="bg-gray-800 p-4 rounded-xl border transition-colors duration-300";
 
-  if(h>80){box.classList.add("bg-cyan-900/20","border-cyan-400/30");t.textContent="HYDRO SATURATION";m.textContent="Condensation risk detected";}
-  else if(h<30){box.classList.add("bg-orange-900/20","border-orange-400/30");t.textContent="DESICCATION ALERT";m.textContent="Low humidity zone detected";}
-  else{box.classList.add("bg-purple-900/20","border-purple-400/30");t.textContent="SYSTEM NOMINAL";m.textContent="Hydro levels optimal";}
+  // Data centers keep RH between 40% and 60%. Over 60% causes condensation shorts. Under 30% causes static shocks.
+  if(h>60){
+      box.classList.add("bg-purple-900/40","border-purple-500");
+      t.className="font-bold tracking-wide text-purple-400";
+      t.textContent="HARDWARE CONDENSATION ALERT";
+      m.textContent="Moisture levels exceeding safe thresholds. High risk of electrical shorts on server motherboards.";
+  }
+  else if(h<30){
+      box.classList.add("bg-orange-900/30","border-orange-500");
+      t.className="font-bold tracking-wide text-orange-400";
+      t.textContent="ELECTROSTATIC DISCHARGE WARNING";
+      m.textContent="Ambient air is too dry. Extreme risk of static electricity permanently damaging microcontrollers.";
+  }
+  else{
+      box.classList.add("bg-cyan-900/20","border-cyan-500/50");
+      t.className="font-bold tracking-wide text-cyan-400";
+      t.textContent="ENVIRONMENTAL MOISTURE NOMINAL";
+      m.textContent="Server room humidity maintained at safe operating levels. No hardware threat detected.";
+  }
 }

@@ -6,7 +6,11 @@ import requests
 import warnings
 import sys
 import os
+from collections import Counter
 from scapy.all import sniff, IP, TCP, UDP, conf, get_if_list
+
+# [NEW] Import our custom prevention module
+import nips_prevention 
 
 warnings.filterwarnings("ignore")
 
@@ -15,7 +19,7 @@ MODEL_FILE = "models/xgboost_model.pkl"
 LABEL_ENCODER_FILE = "models/label_encoder.pkl"
 
 HOTSPOT_GATEWAY_IP = "192.168.137.1" 
-TARGET_IP = "192.168.137.215" # <--- YOUR IP (Kept this)
+TARGET_IP = "192.168.137.222" 
 
 # Firebase Settings
 FIREBASE_HOST = "https://iot-ids-monitor-default-rtdb.asia-southeast1.firebasedatabase.app"
@@ -53,28 +57,27 @@ try:
     model = joblib.load(MODEL_FILE)
     le = joblib.load(LABEL_ENCODER_FILE)
     print("Brain Loaded Successfully!")
-    print(f"Classes: {le.classes_}")
 except FileNotFoundError:
     print(f"ERROR: Could not find model files.")
     sys.exit()
 
 # --- FIREBASE FUNCTIONS ---
-
-# [NEW] Function to update the Live Red/Green Status Banner
-def update_live_status(status, attack_type, color):
-    url = f"{FIREBASE_HOST}/nids_status.json?auth={FIREBASE_AUTH}"
+# [UPDATED] Schema now supports Attacker IP and Action Taken
+def update_live_status(status, attack_type, color, attacker_ip="None", action_taken="None"):
+    url = f"{FIREBASE_HOST}/security.json?auth={FIREBASE_AUTH}"
     data = {
         "timestamp": int(time.time()),
-        "system_status": status,      # "SECURE" or "DANGER"
-        "attack_type": attack_type,   # "Normal", "DoS", etc.
-        "ui_color": color             # "green", "red", "orange"
+        "status": status,             # "SECURE" or "DANGER"
+        "active_threat": attack_type, # "Normal", "DoS", etc.
+        "ui_color": color,            # "green", "red", "orange"
+        "attacker_ip": attacker_ip,
+        "action_taken": action_taken
     }
     try:
-        requests.put(url, json=data) # PUT overwrites!
+        requests.put(url, json=data) 
     except Exception as e:
         pass 
 
-# [EXISTING] Function to append to History Table
 def send_alert_to_firebase(attack_type, flow_count):
     url = f"{FIREBASE_HOST}/alerts.json?auth={FIREBASE_AUTH}"
     data = {
@@ -84,13 +87,13 @@ def send_alert_to_firebase(attack_type, flow_count):
         "severity": "HIGH"
     }
     try:
-        requests.post(url, json=data) # POST appends!
-        print(f" -> Alert sent to Firebase: {attack_type}")
+        requests.post(url, json=data) 
     except Exception as e:
-        print(f" -> Firebase Error: {e}")
+        pass
 
+# [UPDATED] Now returns the External IP addresses alongside the features
 def extract_features_from_live_packets(packets):
-    if len(packets) == 0: return None
+    if len(packets) == 0: return None, None
     flows = {}
     for pkt in packets:
         if IP in pkt:
@@ -109,23 +112,24 @@ def extract_features_from_live_packets(packets):
 
             flow_id = (src, dst, sport, dport)
             if flow_id not in flows: 
-                flows[flow_id] = {
-                    'times': [], 'lens': [], 
-                    'syn': 0, 'ack': 0, 'rst': 0, 'psh': 0
-                }
+                flows[flow_id] = {'times': [], 'lens': [], 'syn': 0, 'ack': 0, 'rst': 0, 'psh': 0}
             
             flows[flow_id]['times'].append(timestamp)
             flows[flow_id]['lens'].append(length)
-            
             if 'S' in flags: flows[flow_id]['syn'] += 1
             if 'A' in flags: flows[flow_id]['ack'] += 1
             if 'R' in flags: flows[flow_id]['rst'] += 1
             if 'P' in flags: flows[flow_id]['psh'] += 1
 
-    if not flows: return None
+    if not flows: return None, None
 
     features_list = []
+    ip_list = [] # Track the external IP for each flow
+    
     for fid, stats in flows.items():
+        # Identify the external IP (not our ESP8266)
+        external_ip = fid[1] if fid[0] == TARGET_IP else fid[0]
+        
         times, lens = stats['times'], stats['lens']
         duration = max(times) - min(times)
         total_pkts = len(times)
@@ -153,14 +157,13 @@ def extract_features_from_live_packets(packets):
             std_len, var_len, byte_rate, pkt_rate, iat_mean, iat_std, 
             iat_max, iat_min, stats['psh'], stats['rst'], syn_ratio, ack_ratio
         ])
-    return features_list
+        ip_list.append(external_ip)
+        
+    return features_list, ip_list
 
 # --- MAIN LOOP ---
-print("\n--- STARTING LIVE NIDS ENGINE (PROFESSIONAL MODE) ---")
+print("\n--- STARTING LIVE NIPS ENGINE (ACTIVE QUARANTINE MODE) ---")
 print(f"Targeting ESP IP: {TARGET_IP}")
-print(f"Filters: DoS > {DOS_THRESHOLD} | Scan > {SCAN_THRESHOLD} | MITM > {MITM_THRESHOLD}")
-
-# [NEW] Set Status to Green on Start
 update_live_status("SECURE", "Normal", "green")
 
 while True:
@@ -171,9 +174,7 @@ while True:
             print(".", end="", flush=True)
             continue
             
-        live_data = extract_features_from_live_packets(pkts)
-        
-        # [NEW] Track status for this window
+        live_data, external_ips = extract_features_from_live_packets(pkts)
         current_status = "SECURE" 
 
         if live_data and len(live_data) > 0:
@@ -182,50 +183,56 @@ while True:
             probs = model.predict_proba(live_data)
             
             attack_counts = {}
+            malicious_ips = [] # Store IPs flagged as dangerous
             
             for i, label in enumerate(preds_decoded):
                 confidence = max(probs[i])
                 if label != "Normal" and confidence > 0.60:
                     attack_counts[label] = attack_counts.get(label, 0) + 1
+                    malicious_ips.append(external_ips[i])
             
             if attack_counts:
                 top_attack = max(attack_counts, key=attack_counts.get)
                 count = attack_counts[top_attack]
-                
                 is_real_attack = False
                 
-                if top_attack == "DoS":
-                    if count > DOS_THRESHOLD: is_real_attack = True
-                
-                elif top_attack == "Scanning":
-                    if count > SCAN_THRESHOLD: is_real_attack = True
-                
-                elif top_attack == "MITM":
-                    if count > MITM_THRESHOLD: is_real_attack = True
+                if top_attack == "DoS" and count > DOS_THRESHOLD: is_real_attack = True
+                elif top_attack == "Scanning" and count > SCAN_THRESHOLD: is_real_attack = True
+                elif top_attack == "MITM" and count > MITM_THRESHOLD: is_real_attack = True
                 
                 if is_real_attack:
-                    print(f"\n[!!!] ALERT: {top_attack} Detected! (Severity: High | Flows: {count})")
+                    # Find the most frequent attacker IP in this 3-second window
+                    primary_attacker_ip = Counter(malicious_ips).most_common(1)[0][0]
                     
-                    # [NEW] Update Live Status to RED
-                    update_live_status("DANGER", top_attack, "red")
+                    print(f"\n[!!!] ALERT: {top_attack} Detected! (Flows: {count}) | Source: {primary_attacker_ip}")
                     current_status = "DANGER"
                     
-                    # Log to History
+                    # [NIPS LOGIC]
+                    if top_attack == "MITM":
+                        # Detection Only for Layer 2 Attacks
+                        update_live_status("DANGER", top_attack, "red", primary_attacker_ip, "Detected Only (Layer 2)")
+                    else:
+                        # Active Prevention for Layer 3/4 Attacks
+                        success = nips_prevention.block_ip(primary_attacker_ip)
+                        if success:
+                            nips_prevention.log_to_quarantine(primary_attacker_ip, top_attack)
+                            update_live_status("DANGER", top_attack, "red", primary_attacker_ip, "Blocked at Gateway")
+                        else:
+                            update_live_status("DANGER", top_attack, "red", primary_attacker_ip, "Block Failed (Check Admin Privileges)")
+                            
                     send_alert_to_firebase(top_attack, count)
                 else:
                     print(f"\n[OK] System Secure (Filtered {count} flows of '{top_attack}')")
-                    
             else:
                 print(f"\n[OK] Normal Traffic")
         else:
             print(".", end="", flush=True)
 
-        # [NEW] If no attack was found in this window, reset to GREEN
         if current_status == "SECURE":
-             update_live_status("SECURE", "Normal", "green")
+             update_live_status("SECURE", "None", "green")
                 
     except KeyboardInterrupt:
-        print("\nStopping NIDS...")
+        print("\nStopping NIPS...")
         break
     except Exception as e:
         print(f"Error: {e}")

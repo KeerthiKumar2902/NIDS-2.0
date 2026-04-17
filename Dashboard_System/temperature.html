@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Thermal Matrix</title>
+    <title>Server Rack Thermal Matrix</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;500;700&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
@@ -11,18 +11,28 @@
 </head>
 <body class="p-8 bg-gradient-to-br from-gray-900 to-gray-800 min-h-screen">
     <div class="max-w-7xl mx-auto">
-        <a href="index.html" class="inline-flex items-center mb-8 text-orange-400 hover:text-orange-300 transition-colors">
+        <a href="index.html" class="inline-flex items-center mb-6 text-orange-400 hover:text-orange-300 transition-colors">
             <i class="fas fa-arrow-left mr-2"></i>
-            Back to Dashboard
+            Back to Edge Gateway Dashboard
         </a>
 
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-8 gap-4 system-header-container">
+            <h1 class="text-4xl font-bold bg-gradient-to-r from-cyan-400 to-purple-500 bg-clip-text text-transparent">
+                Mission-Critical Server Room
+            </h1>
+            <div class="flex flex-col items-end">
+                <div id="device-heartbeat" class="badge badge-green">
+                    🟢 ONLINE (Latency: <span id="ping-time">0</span>s)
+                </div>
+            </div>
+        </div>
+
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <!-- Main Thermal Matrix -->
-            <div class="dashboard-card p-6">
+            <div class="dashboard-card p-6 border border-orange-400/20">
                 <div class="flex items-center justify-between mb-6">
-                    <h2 class="text-2xl font-bold text-orange-400">Thermal Matrix</h2>
+                    <h2 class="text-2xl font-bold text-orange-400"><i class="fas fa-server mr-2"></i> Rack Thermal Matrix</h2>
                     <div class="text-orange-400">
-                        <i class="fas fa-thermometer-three-quarters mr-2"></i>
+                        <i class="fas fa-clock mr-2"></i>
                         <span id="last-updated">--:--</span>
                     </div>
                 </div>
@@ -30,33 +40,29 @@
                 <div class="text-6xl font-bold text-orange-400 mb-4" id="current-temp">--°C</div>
                 <canvas id="tempChart" class="w-full h-64"></canvas>
                 
-                <!-- Trend Prediction -->
                 <div class="mt-6 flex items-center text-sm text-cyan-400">
-                    <i class="fas fa-chart-line mr-2"></i>
-                    <span id="temp-trend">Calculating thermal trends...</span>
+                    <i class="fas fa-microchip mr-2"></i>
+                    <span id="temp-trend">Calculating hardware thermal trends...</span>
                 </div>
             </div>
 
-            <!-- Analysis Panel -->
-            <div class="dashboard-card p-6">
-                <h2 class="text-2xl font-bold text-orange-400 mb-6">Temperature Analysis</h2>
+            <div class="dashboard-card p-6 border border-orange-400/20">
+                <h2 class="text-2xl font-bold text-orange-400 mb-6">HVAC Cooling Analysis</h2>
                 
-                <!-- Historical Stats -->
                 <div class="grid grid-cols-2 gap-4 mb-8">
                     <div class="bg-orange-900/20 p-4 rounded-xl border border-orange-400/30">
-                        <p class="text-sm text-orange-400">Max Temp</p>
+                        <p class="text-sm text-orange-400">Peak Thermal Load</p>
                         <p class="text-3xl font-bold text-orange-400" id="max-temp">--°C</p>
                     </div>
                     <div class="bg-purple-900/20 p-4 rounded-xl border border-purple-400/30">
-                        <p class="text-sm text-purple-400">Min Temp</p>
+                        <p class="text-sm text-purple-400">Baseline Cooling</p>
                         <p class="text-3xl font-bold text-purple-400" id="min-temp">--°C</p>
                     </div>
                 </div>
 
-                <!-- Comfort Level -->
                 <div class="bg-gray-800 p-4 rounded-xl mb-6">
                     <div class="flex items-center justify-between">
-                        <p class="text-sm text-cyan-400">Temperature Comfort</p>
+                        <p class="text-sm text-cyan-400">Cooling System Status</p>
                         <span class="text-lg font-bold" id="comfort-level">--</span>
                     </div>
                     <div class="h-2 bg-gray-700 rounded-full mt-2">
@@ -64,13 +70,12 @@
                     </div>
                 </div>
 
-                <!-- Alert System -->
-                <div class="bg-red-900/20 p-4 rounded-xl border border-red-400/30" id="temp-alert">
+                <div class="bg-red-900/20 p-4 rounded-xl border border-red-400/30 transition-colors" id="temp-alert">
                     <div class="flex items-center">
-                        <i class="fas fa-exclamation-triangle text-red-400 mr-3"></i>
+                        <i class="fas fa-shield-alt text-red-400 mr-3 text-2xl"></i>
                         <div>
-                            <p class="font-semibold" id="alert-title">THERMAL NOMINAL</p>
-                            <p class="text-sm text-red-300" id="alert-message">All systems within normal parameters</p>
+                            <p class="font-bold tracking-wide" id="alert-title">THERMAL NOMINAL</p>
+                            <p class="text-sm text-red-300 font-mono" id="alert-message">All hardware operating within safe thresholds.</p>
                         </div>
                     </div>
                 </div>
@@ -80,14 +85,11 @@
 
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-
-     
-
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/luxon"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-luxon"></script>
-    <script src="js/firebase.js"></script>
     
-    <script src="js/temperature.js"></script>
+    <script src="js/firebase.js"></script>
+    <script src="js/common.js"></script> <script src="js/temperature.js"></script>
 </body>
 </html>

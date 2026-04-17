@@ -4,53 +4,66 @@ let lastSecurityState = null;
 // ------------------ INIT ------------------
 
 document.addEventListener("DOMContentLoaded", () => {
+  // 1. ESP LIVE DATA (Sensors)
+  db.ref("history")
+    .limitToLast(1)
+    .on("child_added", (snap) => {
+      const d = snap.val();
+      if (!d) return;
 
-  // ESP LIVE DATA
-  db.ref("history").limitToLast(1).on("child_added", snap => {
-    const d = snap.val();
-    if (!d) return;
+      if (d.temp !== undefined) updateMetric("temp", d.temp, "°C", [30, 40]);
+      if (d.humid !== undefined)
+        updateMetric("humidity", d.humid, "%", [40, 70]);
+      if (d.aqi !== undefined) updateAQIMetric(d.aqi);
 
-    if (d.temp !== undefined) updateMetric("temp", d.temp, "°C", [30, 40]);
-    if (d.humid !== undefined) updateMetric("humidity", d.humid, "%", [40, 70]);
-    if (d.aqi !== undefined) updateAQIMetric(d.aqi);
+      // [UPGRADE] Log the exact millisecond we received the data locally
+      // This makes the Latency Heartbeat 100% accurate during a DoS attack
+      lastESPTime = Date.now();
+    });
 
-    if (d.timestamp) lastESPTime = d.timestamp;
-  });
+  // 2. ESP HEARTBEAT CHECK (Run every 1 second for smooth UI)
+  setInterval(checkESPStatus, 1000);
 
-  // ESP ONLINE CHECK
-  setInterval(checkESPStatus, 5000);
-
-  // NIDS LIVE STATUS
-  db.ref("nids_status").on("value", snap => {
+  // 3. NIDS/NIPS LIVE SECURITY STATUS
+  // [NEW] Reading from the newly structured "security" node
+  db.ref("security").on("value", (snap) => {
     const d = snap.val();
     if (d) updateSecurityStatus(d);
   });
 
-  // ALERT LOGS
-  db.ref("alerts").limitToLast(15).on("child_added", snap => {
-    const d = snap.val();
-    if (d) addAlertLog(d);
-  });
-
+  // 4. FIREWALL ALERT LOGS
+  db.ref("alerts")
+    .limitToLast(15)
+    .on("child_added", (snap) => {
+      const d = snap.val();
+      if (d) addAlertLog(d);
+    });
 });
 
-// ------------------ ESP STATUS ------------------
+// ------------------ [NEW] DYNAMIC HEARTBEAT STATUS ------------------
 
 function checkESPStatus() {
-  const el = document.getElementById("system-status");
-  if (!el) return;
+  const heartbeatEl = document.getElementById("device-heartbeat");
+  if (!heartbeatEl || !lastESPTime) return;
 
-  if (!lastESPTime) {
-    el.innerHTML = '<span class="text-gray-400 animate-pulse">●</span> WAITING';
-    return;
-  }
-
+  // Calculate true latency
   const diff = Date.now() - lastESPTime;
+  const latencySec = (diff / 1000).toFixed(1);
 
-  if (diff < 15000) {
-    el.innerHTML = '<span class="text-green-400 animate-pulse">●</span> LIVE';
-  } else {
-    el.innerHTML = '<span class="text-red-400 animate-pulse">●</span> OFFLINE';
+  // 0 to 5 seconds: ONLINE & HEALTHY
+  if (diff < 7000) {
+    heartbeatEl.className = "badge badge-green";
+    heartbeatEl.innerHTML = `🟢 ONLINE & SECURE (Latency: <span id="ping-time">${latencySec}</span>s)`;
+  }
+  // 5 to 15 seconds: STRUGGLING (Being Flooded)
+  else if (diff < 15000) {
+    heartbeatEl.className = "badge badge-yellow";
+    heartbeatEl.innerHTML = `🟡 STRUGGLING (Latency: <span id="ping-time">${latencySec}</span>s)`;
+  }
+  // > 15 seconds: OFFLINE (Knocked out)
+  else {
+    heartbeatEl.className = "badge badge-red";
+    heartbeatEl.innerHTML = `🔴 OFFLINE (Latency: <span id="ping-time">${latencySec}</span>s)`;
   }
 }
 
@@ -64,9 +77,7 @@ function updateMetric(metric, value, unit, thresholds) {
   el.textContent = `${v.toFixed(1)}${unit}`;
 
   el.style.color =
-    v > thresholds[1] ? "#ff6b35" :
-    v > thresholds[0] ? "#8338ec" :
-    "#00f5d4";
+    v > thresholds[1] ? "#ff6b35" : v > thresholds[0] ? "#8338ec" : "#00f5d4";
 }
 
 function updateAQIMetric(aqi) {
@@ -76,53 +87,84 @@ function updateAQIMetric(aqi) {
   const v = parseFloat(aqi);
   el.textContent = `${v.toFixed(0)} AQI`;
 
-  el.style.color =
-    v > 200 ? "#ff6b35" :
-    v > 100 ? "#8338ec" :
-    "#00f5d4";
+  el.style.color = v > 200 ? "#ff6b35" : v > 100 ? "#8338ec" : "#00f5d4";
 }
 
-// ------------------ SECURITY STATUS ------------------
+// ------------------ [UPDATED] SECURITY STATUS & NIPS PANEL ------------------
 
 function updateSecurityStatus(d) {
+  // Edge Gateway Card Elements
   const stateEl = document.getElementById("security-state");
   const attackEl = document.getElementById("security-attack");
+  const ipEl = document.getElementById("security-ip");
+  const actionEl = document.getElementById("security-action");
   const lightEl = document.getElementById("security-indicator");
   const timeEl = document.getElementById("security-updated");
 
+  // Threat Intelligence Panel Elements
+  const threatPanel = document.getElementById("threat-panel");
+  const panelThreat = document.getElementById("panel-threat-type");
+  const panelIp = document.getElementById("panel-attacker-ip");
+  const panelAction = document.getElementById("panel-action-taken");
+
   if (!stateEl) return;
 
-  const newState = d.system_status || "UNKNOWN";
-  stateEl.textContent = newState;
-  attackEl.textContent = d.attack_type || "Normal";
+  // Extract from Firebase Schema
+  const newState = d.status || "SECURE";
+  const threatType = d.active_threat || "None";
+  const attackerIp = d.attacker_ip || "None";
+  const actionTaken = d.action_taken || "None";
 
-  // 🔊 SOUND + 📳 VIBRATION (STATE CHANGE ONLY)
+  // Update Main Card Texts
+  stateEl.textContent = newState;
+  attackEl.textContent = threatType;
+  if (ipEl) ipEl.textContent = attackerIp;
+  if (actionEl) actionEl.textContent = actionTaken;
+
+  // 🔊 AUDIO NOTIFICATIONS (Trigger only on state changes)
   if (lastSecurityState && newState !== lastSecurityState) {
     if (newState === "DANGER") {
-      document.getElementById("alert-sound").play().catch(()=>{});
-      if (navigator.vibrate) navigator.vibrate([200,100,200]);
+      document
+        .getElementById("alert-sound")
+        .play()
+        .catch(() => {});
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
     } else if (newState === "SECURE") {
-      document.getElementById("secure-sound").play().catch(()=>{});
+      document
+        .getElementById("secure-sound")
+        .play()
+        .catch(() => {});
     }
   }
-
   lastSecurityState = newState;
 
-  // 🎨 UI STATE
+  // 🎨 UI STATE LOGIC (The Visual Magic)
   if (newState === "DANGER") {
+    // 1. Turn Gateway Card Red
     stateEl.style.color = "#ff6b35";
     lightEl.style.background = "#dc2626";
     lightEl.classList.add("animate-pulse");
+
+    // 2. UNHIDE The Massive Threat Panel
+    if (threatPanel) threatPanel.classList.remove("hidden");
+    if (panelThreat) panelThreat.textContent = threatType;
+    if (panelIp) panelIp.textContent = attackerIp;
+    if (panelAction) panelAction.textContent = actionTaken;
   } else {
+    // 1. Return Gateway Card to Green/Cyan
     stateEl.style.color = "#00f5d4";
     lightEl.style.background = "#16a34a";
     lightEl.classList.remove("animate-pulse");
+
+    // 2. HIDE The Threat Panel
+    if (threatPanel) threatPanel.classList.add("hidden");
   }
 
+  // Update Timestamp
+  // New (Shows Date and Time)
   if (d.timestamp) {
     timeEl.textContent =
-      "Last updated: " +
-      new Date(d.timestamp * 1000).toLocaleTimeString();
+      "Last updated: " + new Date(d.timestamp * 1000).toLocaleString();
   }
 }
 
@@ -137,11 +179,11 @@ function addAlertLog(d) {
   }
 
   const div = document.createElement("div");
-  div.className =
-    "bg-gray-800 border border-red-400/30 rounded-lg p-3 text-sm";
+  div.className = "bg-gray-800 border border-red-400/30 rounded-lg p-3 text-sm";
 
+  // New (Shows Date and Time)
   const time = d.timestamp
-    ? new Date(d.timestamp * 1000).toLocaleTimeString()
+    ? new Date(d.timestamp * 1000).toLocaleString()
     : "--";
 
   div.innerHTML = `

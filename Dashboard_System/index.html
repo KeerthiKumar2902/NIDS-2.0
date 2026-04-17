@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CyberEnv Dashboard</title>
+    <title>Enterprise Server Room Monitor</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;500;700&display=swap" rel="stylesheet">
@@ -15,31 +15,41 @@
 
 <div class="max-w-7xl mx-auto">
 
-    <!-- ================= HEADER ================= -->
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-12 gap-4">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-8 gap-4 system-header-container">
         <h1 class="text-4xl font-bold bg-gradient-to-r from-cyan-400 to-purple-500 bg-clip-text text-transparent">
-            CyberEnv Monitor
+            Mission-Critical Server Room
         </h1>
 
-        <div class="text-gray-300 font-mono text-sm" id="system-status">
-            <span class="animate-pulse text-gray-400">●</span> WAITING
+        <div class="flex flex-col items-end">
+            <div id="device-heartbeat" class="badge badge-green">
+                🟢 ONLINE (Latency: <span id="ping-time">0</span>s)
+            </div>
         </div>
     </div>
 
-    <!-- ================= SENSOR CARDS ================= -->
+    <div id="threat-panel" class="threat-panel hidden mb-10 w-full">
+        <div class="threat-header">
+            <i class="fas fa-radiation fa-spin mr-2"></i> INTRUSION PREVENTION SYSTEM ACTIVATED <i class="fas fa-radiation fa-spin ml-2"></i>
+        </div>
+        <div class="threat-body flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-left">
+            <div><strong>Threat Signature:</strong> <br><span id="panel-threat-type" class="text-red-400 font-bold text-xl">None</span></div>
+            <div><strong>Attacker IP:</strong> <br><span id="panel-attacker-ip" class="text-red-400 font-bold text-xl">None</span></div>
+            <div><strong>NIPS Action:</strong> <br><span id="panel-action-taken" class="text-green-400 font-bold text-xl">None</span></div>
+        </div>
+    </div>
+
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
 
-        <!-- Temperature -->
         <div class="dashboard-card neon-glow p-6 hover:scale-[1.02] transition-transform relative">
             <div class="absolute inset-0 bg-gradient-to-br from-orange-400/10 to-transparent rounded-xl"></div>
             <div class="relative z-10">
                 <div class="flex items-center justify-between mb-6">
                     <div class="flex items-center space-x-4">
-                        <i class="fas fa-fire text-3xl text-orange-400"></i>
+                        <i class="fas fa-server text-3xl text-orange-400"></i>
                         <div class="border-l border-orange-400/30 h-8"></div>
                     </div>
                     <div class="text-right">
-                        <p class="text-sm text-gray-400 mb-1">TEMPERATURE</p>
+                        <p class="text-sm text-gray-400 mb-1">RACK TEMPERATURE</p>
                         <p class="text-3xl font-bold text-orange-400" id="temp-value">--°C</p>
                     </div>
                 </div>
@@ -52,7 +62,6 @@
             </div>
         </div>
 
-        <!-- Humidity -->
         <div class="dashboard-card neon-glow p-6 hover:scale-[1.02] transition-transform relative">
             <div class="absolute inset-0 bg-gradient-to-br from-cyan-400/10 to-transparent rounded-xl"></div>
             <div class="relative z-10">
@@ -62,7 +71,7 @@
                         <div class="border-l border-cyan-400/30 h-8"></div>
                     </div>
                     <div class="text-right">
-                        <p class="text-sm text-gray-400 mb-1">HUMIDITY</p>
+                        <p class="text-sm text-gray-400 mb-1">ROOM HUMIDITY</p>
                         <p class="text-3xl font-bold text-cyan-400" id="humidity-value">--%</p>
                     </div>
                 </div>
@@ -75,17 +84,16 @@
             </div>
         </div>
 
-        <!-- Air Quality -->
         <div class="dashboard-card neon-glow p-6 hover:scale-[1.02] transition-transform relative">
             <div class="absolute inset-0 bg-gradient-to-br from-purple-400/10 to-transparent rounded-xl"></div>
             <div class="relative z-10">
                 <div class="flex items-center justify-between mb-6">
                     <div class="flex items-center space-x-4">
-                        <i class="fas fa-wind text-3xl text-purple-400"></i>
+                        <i class="fas fa-дым text-3xl text-purple-400"></i>
                         <div class="border-l border-purple-400/30 h-8"></div>
                     </div>
                     <div class="text-right">
-                        <p class="text-sm text-gray-400 mb-1">ATMOS PROFILE</p>
+                        <p class="text-sm text-gray-400 mb-1">SMOKE / GAS DETECTOR</p>
                         <p class="text-3xl font-bold text-purple-400" id="airquality-value">-- AQI</p>
                     </div>
                 </div>
@@ -99,23 +107,27 @@
         </div>
     </div>
 
-    <!-- ================= SECURITY + LOGS ================= -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-        <!-- SECURITY STATUS -->
         <div class="dashboard-card p-6 border border-purple-400/30 relative overflow-hidden">
             <div class="absolute inset-0 bg-gradient-to-br from-purple-400/10 to-transparent"></div>
 
             <div class="relative z-10">
                 <h2 class="text-xl font-bold text-purple-400 mb-4 flex items-center">
-                    <i class="fas fa-shield-halved mr-2"></i> System Security Status
+                    <i class="fas fa-shield-halved mr-2"></i> Edge Gateway Security
                 </h2>
 
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-sm text-gray-400">Current State</p>
                         <p id="security-state" class="text-3xl font-bold text-cyan-400 mt-1">--</p>
-                        <p id="security-attack" class="text-sm text-gray-400 mt-1">--</p>
+                        
+                        <div class="mt-3 border-t border-purple-400/20 pt-2">
+                            <p class="text-sm text-gray-400 mt-1">Threat: <span id="security-attack" class="text-white">--</span></p>
+                            <p class="text-sm text-gray-400 mt-1">Source: <span id="security-ip" class="text-white">--</span></p>
+                            <p class="text-sm text-gray-400 mt-1">Action: <span id="security-action" class="text-white">--</span></p>
+                        </div>
+                        
                         <p id="security-updated" class="text-xs text-gray-500 mt-3">Last updated: --</p>
                     </div>
 
@@ -127,13 +139,12 @@
             </div>
         </div>
 
-        <!-- ALERT LOGS -->
         <div class="dashboard-card p-6 border border-red-400/30 relative overflow-hidden">
             <div class="absolute inset-0 bg-gradient-to-br from-red-400/10 to-transparent"></div>
 
             <div class="relative z-10">
                 <h2 class="text-xl font-bold text-red-400 mb-4 flex items-center">
-                    <i class="fas fa-triangle-exclamation mr-2"></i> Threat Logs
+                    <i class="fas fa-triangle-exclamation mr-2"></i> Firewall Threat Logs
                 </h2>
 
                 <div id="alert-logs" class="space-y-3 max-h-72 overflow-y-auto pr-2">
@@ -145,11 +156,9 @@
     </div>
 </div>
 
-<!-- ================= AUDIO ================= -->
 <audio id="secure-sound" src="sounds/secure.mp3" preload="auto"></audio>
 <audio id="alert-sound" src="sounds/alert.mp3" preload="auto"></audio>
 
-<!-- ================= SCRIPTS ================= -->
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
 
